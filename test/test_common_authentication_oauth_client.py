@@ -164,6 +164,17 @@ class TestCommonAuthenticationOauthCredFlow(TestCase):
                                                            scopes=None, auth_flow_type='client_credentials')
         self.assertEqual(result, ('ACCESS_TOKEN123', 3600))
 
+    @mock.patch('aladdinsdk.common.authentication.oauth.oauth_token_cred_client._get_token_url_for_auth_server', return_value='url')
+    @mock.patch('aladdinsdk.common.authentication.oauth.oauth_token_cred_client.requests.post', side_effect=mocked_requests_post)
+    @mock.patch('aladdinsdk.config.user_settings.get_api_oauth_auth_server_proxy', return_value=None)
+    def test_retrieve_token_details_sends_credentials_in_body_not_url(self, us_auth_proxy_mock, mock_post, url):
+        self.test_subject._retrieve_token_details(client_id='id', client_secret='secret', refresh_token='token',
+                                                  scopes=['offline_access'], auth_flow_type='refresh_token')
+        _, kwargs = mock_post.call_args
+        self.assertNotIn('params', kwargs)
+        self.assertEqual(kwargs['data']['client_secret'], 'secret')
+        self.assertEqual(kwargs['data']['refresh_token'], 'token')
+
     @mock.patch('aladdinsdk.common.authentication.oauth.oauth_token_cred_client._get_token_url_for_auth_server', return_value='error')
     @mock.patch('aladdinsdk.common.authentication.oauth.oauth_url_client.requests.post', side_effect=mocked_requests_post)
     def test_get_auth_server_response_error(self, url, requests):
